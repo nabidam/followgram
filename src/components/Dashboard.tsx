@@ -1,25 +1,61 @@
+import { useState } from 'react';
 import { Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from '@/components/ui/tabs';
+import { cn } from '@/lib/utils';
 import type { AnalyticsResult } from '@/lib/instagram';
 import { StatCards } from './StatCards';
 import { UserTable } from './UserTable';
 import { GrowthChart } from './GrowthChart';
+import { ThemeToggle } from './ThemeToggle';
 
 interface DashboardProps {
   result: AnalyticsResult;
   onReset: () => void;
 }
 
+type TabValue = 'not-following-back' | 'not-followed-back' | 'mutuals';
+
+interface Tab {
+  value: TabValue;
+  label: string;
+  count: number;
+  description: string;
+  data: AnalyticsResult['mutuals'];
+}
+
 export function Dashboard({ result, onReset }: DashboardProps) {
+  const [activeTab, setActiveTab] = useState<TabValue>('not-following-back');
+
+  const tabs: Tab[] = [
+    {
+      value: 'not-following-back',
+      label: 'Not Following Back',
+      count: result.notFollowingBack.length,
+      description: "You follow these accounts, but they don't follow you back.",
+      data: result.notFollowingBack,
+    },
+    {
+      value: 'not-followed-back',
+      label: "Don't Follow Back",
+      count: result.notFollowedBack.length,
+      description: "These accounts follow you, but you don't follow them back.",
+      data: result.notFollowedBack,
+    },
+    {
+      value: 'mutuals',
+      label: 'Mutual Follows',
+      count: result.mutuals.length,
+      description: 'You and these accounts follow each other.',
+      data: result.mutuals,
+    },
+  ];
+
+  const active = tabs.find((t) => t.value === activeTab)!;
+
   return (
     <div className="min-h-svh bg-background">
       <div className="mx-auto max-w-5xl space-y-6 p-4 md:p-8">
+        {/* Header */}
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-foreground">
@@ -29,10 +65,13 @@ export function Dashboard({ result, onReset }: DashboardProps) {
               Instagram connection analysis
             </p>
           </div>
-          <Button variant="outline" size="sm" onClick={onReset}>
-            <Upload className="size-4" />
-            Upload another file
-          </Button>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <Button variant="outline" size="sm" onClick={onReset}>
+              <Upload className="size-4" />
+              Upload another file
+            </Button>
+          </div>
         </div>
 
         <StatCards
@@ -44,49 +83,44 @@ export function Dashboard({ result, onReset }: DashboardProps) {
 
         <GrowthChart data={result.temporalData} />
 
-        <Tabs defaultValue="not-following-back">
-          <TabsList>
-            <TabsTrigger value="not-following-back">
-              Not Following Back
-              <span className="ml-1.5 rounded-full bg-muted px-1.5 py-0.5 text-xs font-medium">
-                {result.notFollowingBack.length.toLocaleString()}
-              </span>
-            </TabsTrigger>
-            <TabsTrigger value="not-followed-back">
-              Don't Follow Back
-              <span className="ml-1.5 rounded-full bg-muted px-1.5 py-0.5 text-xs font-medium">
-                {result.notFollowedBack.length.toLocaleString()}
-              </span>
-            </TabsTrigger>
-            <TabsTrigger value="mutuals">
-              Mutual Follows
-              <span className="ml-1.5 rounded-full bg-muted px-1.5 py-0.5 text-xs font-medium">
-                {result.mutuals.length.toLocaleString()}
-              </span>
-            </TabsTrigger>
-          </TabsList>
+        {/* Users section */}
+        <div className="rounded-xl border border-border bg-card">
+          {/* Tab bar */}
+          <div className="flex border-b border-border">
+            {tabs.map((tab) => (
+              <button
+                key={tab.value}
+                onClick={() => setActiveTab(tab.value)}
+                className={cn(
+                  'flex flex-1 items-center justify-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition-colors',
+                  activeTab === tab.value
+                    ? 'border-foreground text-foreground'
+                    : 'border-transparent text-muted-foreground hover:text-foreground',
+                )}
+              >
+                {tab.label}
+                <span
+                  className={cn(
+                    'rounded-full px-1.5 py-0.5 text-xs font-medium tabular-nums',
+                    activeTab === tab.value
+                      ? 'bg-foreground/10 text-foreground'
+                      : 'bg-muted text-muted-foreground',
+                  )}
+                >
+                  {tab.count.toLocaleString()}
+                </span>
+              </button>
+            ))}
+          </div>
 
-          <TabsContent value="not-following-back" className="mt-4">
-            <p className="mb-3 text-sm text-muted-foreground">
-              You follow these accounts, but they don&apos;t follow you back.
+          {/* Tab content */}
+          <div className="p-4">
+            <p className="mb-4 text-sm text-muted-foreground">
+              {active.description}
             </p>
-            <UserTable data={result.notFollowingBack} />
-          </TabsContent>
-
-          <TabsContent value="not-followed-back" className="mt-4">
-            <p className="mb-3 text-sm text-muted-foreground">
-              These accounts follow you, but you don&apos;t follow them back.
-            </p>
-            <UserTable data={result.notFollowedBack} />
-          </TabsContent>
-
-          <TabsContent value="mutuals" className="mt-4">
-            <p className="mb-3 text-sm text-muted-foreground">
-              You and these accounts follow each other.
-            </p>
-            <UserTable data={result.mutuals} />
-          </TabsContent>
-        </Tabs>
+            <UserTable data={active.data} />
+          </div>
+        </div>
       </div>
     </div>
   );
