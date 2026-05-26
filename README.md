@@ -1,73 +1,51 @@
-# React + TypeScript + Vite
+# Followgram
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Analyze your Instagram follower network — runs entirely in your browser, no data ever leaves your device.
 
-Currently, two official plugins are available:
+## What it does
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Upload your official Instagram data export (.zip) and instantly see:
 
-## React Compiler
+- **Who doesn't follow you back** — accounts you follow that don't follow you
+- **Who you don't follow back** — accounts that follow you that you don't follow
+- **Mutual follows** — accounts you both follow each other
+- **Growth over time** — cumulative follower/following chart by month
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+All results are searchable, sortable, and link directly to each Instagram profile.
 
-## Expanding the ESLint configuration
+## How to get your Instagram data export
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+1. Open Instagram → **Settings** → **Your activity**
+2. Go to **Download your information** → **Download or transfer information**
+3. Select **Some of your information** → check **Followers and following**
+4. Choose **Download to device**, format **JSON**, then request the download
+5. Instagram will email you a link when the file is ready (usually within minutes)
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+## Getting started
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm install
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Open `http://localhost:5173` and upload your `.zip` file.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Stack
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+- React 19 + TypeScript + Vite
+- Tailwind CSS v4
+- Shadcn UI (base-nova style)
+- JSZip — in-browser zip extraction
+- Recharts — growth chart
+
+## Privacy
+
+Everything runs locally in your browser. No servers, no analytics, no data collection. Your Instagram data is never uploaded anywhere.
+
+## Development
+
+```bash
+npm run dev      # start dev server
+npm run build    # production build
+npm run lint     # ESLint + TypeScript checks
 ```

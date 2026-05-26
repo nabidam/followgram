@@ -7,6 +7,8 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
   globalIgnores(['dist']),
+  // Shadcn-generated UI components export non-component values (CVA variants, etc.)
+  globalIgnores(['src/components/ui/**']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
