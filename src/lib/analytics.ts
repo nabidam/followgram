@@ -1,4 +1,4 @@
-import type { UserRecord, AnalyticsResult, MonthlyDataPoint } from './instagram';
+import type { UserRecord, AnalyticsResult, Insights, MonthlyDataPoint } from './instagram';
 
 export function computeAnalytics(
   followers: UserRecord[],
@@ -12,6 +12,7 @@ export function computeAnalytics(
   const notFollowedBack = followers.filter((u) => !followingSet.has(u.username));
 
   const temporalData = buildTemporalData(followers, following);
+  const insights = computeInsights(followers, following, mutuals, notFollowingBack, temporalData);
 
   return {
     totalFollowers: followers.length,
@@ -20,6 +21,64 @@ export function computeAnalytics(
     notFollowingBack,
     notFollowedBack,
     temporalData,
+    insights,
+  };
+}
+
+function computeInsights(
+  followers: UserRecord[],
+  following: UserRecord[],
+  mutuals: UserRecord[],
+  notFollowingBack: UserRecord[],
+  temporalData: MonthlyDataPoint[],
+): Insights {
+  const nowSecs = Date.now() / 1000;
+  const oneYear = 365.25 * 24 * 3600;
+  const thirtyDays = 30 * 24 * 3600;
+
+  const followBackRate = following.length > 0
+    ? (mutuals.length / following.length) * 100
+    : 0;
+
+  const allUnique = followers.length + following.length - mutuals.length;
+  const symmetryScore = allUnique > 0
+    ? (mutuals.length / allUnique) * 100
+    : 0;
+
+  const networkRatio = following.length > 0
+    ? followers.length / following.length
+    : 0;
+
+  const ghostFollowing = notFollowingBack.filter(u => (nowSecs - u.timestamp) >= oneYear);
+
+  const recentFollowers = followers.filter(u => (nowSecs - u.timestamp) <= thirtyDays).length;
+
+  const oldestFollower = followers.length > 0
+    ? followers.reduce((min, u) => u.timestamp < min.timestamp ? u : min)
+    : null;
+
+  // Best growth month: month with highest new follower count
+  let bestGrowthMonth: Insights['bestGrowthMonth'] = null;
+  if (temporalData.length > 1) {
+    let maxCount = 0;
+    let maxLabel = '';
+    for (let i = 0; i < temporalData.length; i++) {
+      const count = i === 0
+        ? temporalData[0].followers
+        : temporalData[i].followers - temporalData[i - 1].followers;
+      if (count > maxCount) { maxCount = count; maxLabel = temporalData[i].label; }
+    }
+    if (maxCount > 0) bestGrowthMonth = { label: maxLabel, count: maxCount };
+  }
+
+  return {
+    followBackRate,
+    symmetryScore,
+    networkRatio,
+    ghostFollowing,
+    recentFollowers,
+    oldestFollower,
+    bestGrowthMonth,
   };
 }
 

@@ -4,6 +4,7 @@ import { StatCards } from './StatCards';
 import { UserTable } from './UserTable';
 import { NetworkRing } from './NetworkRing';
 import { ActivityHeatmap } from './ActivityHeatmap';
+import { InsightCards } from './InsightCards';
 import { ThemeToggle } from './ThemeToggle';
 
 interface DashboardProps { result: AnalyticsResult; onReset: () => void; }
@@ -23,7 +24,7 @@ export function Dashboard({ result, onReset }: DashboardProps) {
   return (
     <div style={{ minHeight: '100svh', background: 'var(--bg-base)', animation: 'fg-fade-in 350ms ease both' }}>
       {/* Sticky header */}
-      <header style={{ position: 'sticky', top: 0, zIndex: 20, display: 'flex', alignItems: 'center', gap: 12, padding: '0 20px', height: 52, background: 'oklch(8% 0.012 265 / 0.9)', backdropFilter: 'blur(12px)', borderBottom: '1px solid var(--border)' }}>
+      <header style={{ position: 'sticky', top: 0, zIndex: 20, display: 'flex', alignItems: 'center', gap: 12, padding: '0 20px', height: 52, background: 'color-mix(in srgb, var(--bg-base) 88%, transparent)', backdropFilter: 'blur(12px)', borderBottom: '1px solid var(--border)' }}>
         <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.15em', textTransform: 'lowercase', color: 'var(--accent-violet)', userSelect: 'none' }}>
           followgram
         </span>
@@ -50,6 +51,8 @@ export function Dashboard({ result, onReset }: DashboardProps) {
           mutuals={result.mutuals.length}
           notFollowingBack={result.notFollowingBack.length}
         />
+
+        <InsightCards insights={result.insights} totalFollowing={result.totalFollowing} />
 
         {/* Composition + Activity panel */}
         <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', background: 'var(--bg-raised)', border: '1px solid var(--border)', borderRadius: 14, overflow: 'hidden' }}>

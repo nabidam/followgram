@@ -15,6 +15,16 @@ export interface MonthlyDataPoint {
   following: number;
 }
 
+export interface Insights {
+  followBackRate: number;         // % of people you follow who follow back
+  symmetryScore: number;          // mutuals / all-unique-connections * 100
+  networkRatio: number;           // followers / following ratio
+  ghostFollowing: UserRecord[];   // following 1+ yr with no follow-back
+  recentFollowers: number;        // new followers in last 30 days
+  oldestFollower: UserRecord | null;
+  bestGrowthMonth: { label: string; count: number } | null;
+}
+
 export interface AnalyticsResult {
   totalFollowers: number;
   totalFollowing: number;
@@ -22,6 +32,7 @@ export interface AnalyticsResult {
   notFollowingBack: UserRecord[];
   notFollowedBack: UserRecord[];
   temporalData: MonthlyDataPoint[];
+  insights: Insights;
 }
 
 interface RawStringListItem {

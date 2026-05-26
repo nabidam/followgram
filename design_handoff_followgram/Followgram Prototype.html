@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Followgram — Instagram Network Analytics</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-base:    oklch(8%  0.012 265);
+      --bg-raised:  oklch(11.5% 0.012 265);
+      --bg-surface: oklch(15%  0.013 265);
+      --border:     oklch(22%  0.014 265);
+      --text-primary: oklch(95% 0.005 265);
+      --text-muted:   oklch(60% 0.012 265);
+      --text-faint:   oklch(40% 0.010 265);
+      --accent-violet: oklch(68% 0.22 290);
+      --accent-amber:  oklch(75% 0.18  85);
+      --accent-emerald:oklch(70% 0.16 155);
+      --accent-rose:   oklch(65% 0.20  20);
+      --font-sans: 'DM Sans',      system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    html, body { height: 100%; background: var(--bg-base); color: var(--text-primary); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    #root { min-height: 100%; }
+    input { font-family: var(--font-sans); }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+
+    /* responsive tab labels */
+    .tab-short { display: none; }
+    @media (max-width: 500px) {
+      .tab-full  { display: none; }
+      .tab-short { display: inline; }
+    }
+
+    /* loading pulse keyframe */
+    @keyframes pulse-out {
+      0%   { transform: scale(1);    opacity: .7; }
+      100% { transform: scale(2.4);  opacity: 0; }
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes fade-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+    .fade-in { animation: fade-in .35s ease both; }
+  </style>
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+<canvas id="bg-canvas" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;background:#000;"></canvas>
+<div id="root" style="position:relative;z-index:1;"></div>
+
+<!-- ── Aurora 2D Canvas ── -->
+<script>
+(function () {
+  const canvas = document.getElementById('bg-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let W = innerWidth, H = innerHeight;
+
+  function resize() {
+    W = innerWidth; H = innerHeight;
+    canvas.width  = Math.round(W * devicePixelRatio);
+    canvas.height = Math.round(H * devicePixelRatio);
+    ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  }
+  resize();
+  addEventListener('resize', resize);
+
+  let mx = W / 2, my = H / 2;
+  const flashes = [];
+  addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+  addEventListener('click',     e => { flashes.push({ x: e.clientX, y: e.clientY, t: performance.now() }); });
+
+  // Horizontal curtain bands
+  const BANDS = [
+    { y:.38, h:.16, col:[0,225,85],  sp:.00024, amp:.055, ph:0.0 },
+    { y:.60, h:.13, col:[0,165,225], sp:.00020, amp:.045, ph:2.1 },
+    { y:.22, h:.11, col:[115,0,248], sp:.00030, amp:.038, ph:4.2 },
+    { y:.76, h:.11, col:[0,205,178], sp:.00022, amp:.040, ph:1.5 },
+  ];
+
+  // Bright radial spots within bands
+  const SPOTS = [
+    { bi:0, cx:.18, col:[0,255,100],  r:170, fq:.00036, ph:0.0 },
+    { bi:0, cx:.52, col:[0,210,255],  r:150, fq:.00041, ph:1.3 },
+    { bi:0, cx:.83, col:[120,0,255],  r:140, fq:.00028, ph:2.6 },
+    { bi:1, cx:.33, col:[0,185,228],  r:155, fq:.00032, ph:3.8 },
+    { bi:1, cx:.72, col:[90,0,210],   r:125, fq:.00038, ph:5.1 },
+    { bi:2, cx:.48, col:[160,0,255],  r:120, fq:.00044, ph:0.9 },
+    { bi:3, cx:.28, col:[0,225,180],  r:130, fq:.00026, ph:4.1 },
+    { bi:3, cx:.74, col:[0,165,245],  r:110, fq:.00036, ph:2.2 },
+  ];
+
+  function draw() {
+    const now = performance.now();
+
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'lighter';
+
+    // --- Curtain bands (horizontal linear gradients) ---
+    for (const b of BANDS) {
+      const a   = 0.09 + 0.05 * Math.sin(now * b.sp + b.ph);
+      const yc  = H * (b.y  + b.amp * Math.sin(now * b.sp + b.ph));
+      const ht  = H * b.h;
+      const [r,g,bl] = b.col;
+      const gr = ctx.createLinearGradient(0, yc - ht, 0, yc + ht);
+      gr.addColorStop(0,   `rgba(${r},${g},${bl},0)`);
+      gr.addColorStop(0.3, `rgba(${r},${g},${bl},${a})`);
+      gr.addColorStop(0.5, `rgba(${r},${g},${bl},${(a*1.7).toFixed(3)})`);
+      gr.addColorStop(0.7, `rgba(${r},${g},${bl},${a})`);
+      gr.addColorStop(1,   `rgba(${r},${g},${bl},0)`);
+      ctx.fillStyle = gr;
+      ctx.fillRect(0, yc - ht, W, ht * 2);
+    }
+
+    // --- Bright spots ---
+    for (const s of SPOTS) {
+      const b   = BANDS[s.bi];
+      const yc  = b.y + b.amp * Math.sin(now * b.sp + b.ph);
+      const x   = W * (s.cx + .14 * Math.sin(now * s.fq + s.ph));
+      const y   = H * (yc   + .022 * Math.cos(now * s.fq + s.ph + 1));
+      const rad = s.r * (1 + .09 * Math.sin(now * .0019 + s.ph));
+      const [r,g,bl] = s.col;
+      const gr = ctx.createRadialGradient(x, y, 0, x, y, rad);
+      gr.addColorStop(0,   `rgba(${r},${g},${bl},.42)`);
+      gr.addColorStop(0.4, `rgba(${r},${g},${bl},.14)`);
+      gr.addColorStop(1,   'rgba(0,0,0,0)');
+      ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2);
+      ctx.fillStyle = gr; ctx.fill();
+    }
+
+    // --- Mouse glow (aurora reacts to cursor) ---
+    const mg = ctx.createRadialGradient(mx, my, 0, mx, my, 230);
+    mg.addColorStop(0,   'rgba(160,255,235,.13)');
+    mg.addColorStop(0.5, 'rgba(90,190,255,.04)');
+    mg.addColorStop(1,   'rgba(0,0,0,0)');
+    ctx.beginPath(); ctx.arc(mx, my, 230, 0, Math.PI * 2);
+    ctx.fillStyle = mg; ctx.fill();
+
+    // --- Click radial flash ---
+    for (let i = flashes.length - 1; i >= 0; i--) {
+      const f   = flashes[i];
+      const age = (now - f.t) / 1000;
+      if (age > 1.4) { flashes.splice(i, 1); continue; }
+      const tp = 1 - age / 1.4;
+      const r  = age * 310 + 15;
+      const a  = tp * 0.55;
+      const fg = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, r);
+      fg.addColorStop(0,    `rgba(255,255,255,${a})`);
+      fg.addColorStop(0.22, `rgba(180,235,255,${(a*.62).toFixed(3)})`);
+      fg.addColorStop(0.58, `rgba(80,145,255,${(a*.20).toFixed(3)})`);
+      fg.addColorStop(1,    'rgba(0,0,0,0)');
+      ctx.beginPath(); ctx.arc(f.x, f.y, r, 0, Math.PI * 2);
+      ctx.fillStyle = fg; ctx.fill();
+    }
+
+    ctx.globalCompositeOperation = 'source-over';
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+</script>
+
+<!-- mock data -->
+<script src="fg-data.js"></script>
+
+<!-- components (order matters: charts + table before dashboard) -->
+<script type="text/babel" src="fg-charts.jsx"></script>
+<script type="text/babel" src="fg-table.jsx"></script>
+<script type="text/babel" src="fg-upload.jsx"></script>
+<script type="text/babel" src="fg-dashboard.jsx"></script>
+
+<script type="text/babel">
+const { useState, useEffect } = React;
+
+// ─── Loading screen ───────────────────────────────────────────────────────────
+function LoadingScreen() {
+  const [dots, setDots] = useState('');
+  useEffect(() => {
+    const id = setInterval(() => setDots(d => d.length >= 3 ? '' : d + '.'), 420);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <div style={{ minHeight:'100svh', background:'var(--bg-base)', display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', gap:28 }}>
+      {/* pulsing rings */}
+      <div style={{ position:'relative', width:64, height:64, display:'flex', alignItems:'center', justifyContent:'center' }}>
+        {[0, 180, 360].map(d => (
+          <div key={d} style={{
+            position:'absolute', inset:0, borderRadius:'50%',
+            border:'1px solid var(--accent-violet)',
+            animation:`pulse-out 1.8s ease-out ${d}ms infinite`,
+          }} />
+        ))}
+        <div style={{
+          width:32, height:32, borderRadius:'50%',
+          border:'2px solid transparent',
+          borderTopColor:'var(--accent-violet)',
+          animation:'spin .8s linear infinite',
+        }} />
+      </div>
+      <div style={{ textAlign:'center' }}>
+        <p style={{ fontFamily:'var(--font-mono)', fontSize:13, color:'var(--text-muted)', letterSpacing:'.05em' }}>
+          Analyzing your network{dots}
+        </p>
+        <p style={{ fontSize:11, color:'var(--text-faint)', marginTop:6 }}>
+          Processing follower data in your browser
+        </p>
+      </div>
+    </div>
+  );
+}
+
+// ─── App ─────────────────────────────────────────────────────────────────────
+function App() {
+  // 'upload' | 'loading' | 'dashboard'
+  const [screen, setScreen] = useState('upload');
+  const [error,  setError]  = useState(null);
+
+  function handleFile(file) {
+    if (!file.name.toLowerCase().endsWith('.zip')) {
+      setError('Please upload a .zip file from Instagram.');
+      return;
+    }
+    setError(null);
+    setScreen('loading');
+    // In this prototype simulate processing; in production this would parse the zip
+    setTimeout(() => setScreen('dashboard'), 2400);
+  }
+
+  function handleReset() {
+    setScreen('upload');
+    setError(null);
+  }
+
+  if (screen === 'loading')   return <LoadingScreen />;
+  if (screen === 'dashboard') return (
+    <div className="fade-in">
+      <Dashboard result={window.MOCK_RESULT} onReset={handleReset} />
+    </div>
+  );
+  return <UploadScreen onFile={handleFile} error={error} />;
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

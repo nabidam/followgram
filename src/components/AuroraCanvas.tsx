@@ -46,10 +46,14 @@ export function AuroraCanvas() {
       if (!canvas || !ctx) return;
       const W = canvas.width;
       const H = canvas.height;
+      const isDark = document.documentElement.classList.contains('dark');
 
-      ctx.fillStyle = '#000';
+      ctx.fillStyle = isDark ? '#060608' : '#f5f4fb';
       ctx.fillRect(0, 0, W, H);
-      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalCompositeOperation = isDark ? 'lighter' : 'source-over';
+
+      const bandAlpha   = isDark ? BAND_ALPHA : 0.035;
+      const spotAlpha   = isDark ? SPOT_ALPHA_CENTER : 0.07;
 
       for (const band of BANDS) {
         const yc = H * (band.y + band.amp * Math.sin(now * band.sp + band.ph));
@@ -57,9 +61,9 @@ export function AuroraCanvas() {
         const [r, g, b] = band.col;
         const grd = ctx.createLinearGradient(0, yc - ht, 0, yc + ht);
         grd.addColorStop(0,   `rgba(${r},${g},${b},0)`);
-        grd.addColorStop(0.3, `rgba(${r},${g},${b},${BAND_ALPHA})`);
-        grd.addColorStop(0.5, `rgba(${r},${g},${b},${BAND_ALPHA * 1.6})`);
-        grd.addColorStop(0.7, `rgba(${r},${g},${b},${BAND_ALPHA})`);
+        grd.addColorStop(0.3, `rgba(${r},${g},${b},${bandAlpha})`);
+        grd.addColorStop(0.5, `rgba(${r},${g},${b},${bandAlpha * 1.6})`);
+        grd.addColorStop(0.7, `rgba(${r},${g},${b},${bandAlpha})`);
         grd.addColorStop(1,   `rgba(${r},${g},${b},0)`);
         ctx.fillStyle = grd;
         ctx.fillRect(0, yc - ht, W, ht * 2);
@@ -72,8 +76,8 @@ export function AuroraCanvas() {
         const sy  = bYc + Math.sin(now * spot.fq + spot.ph) * 18;
         const [r, g, b] = spot.col;
         const grd = ctx.createRadialGradient(sx, sy, 0, sx, sy, spot.r);
-        grd.addColorStop(0,   `rgba(${r},${g},${b},${SPOT_ALPHA_CENTER})`);
-        grd.addColorStop(0.4, `rgba(${r},${g},${b},${SPOT_ALPHA_CENTER * 0.4})`);
+        grd.addColorStop(0,   `rgba(${r},${g},${b},${spotAlpha})`);
+        grd.addColorStop(0.4, `rgba(${r},${g},${b},${spotAlpha * 0.4})`);
         grd.addColorStop(1,   `rgba(${r},${g},${b},0)`);
         ctx.fillStyle = grd;
         ctx.beginPath();
