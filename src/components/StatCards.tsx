@@ -1,10 +1,4 @@
-import { Users, UserCheck, UserMinus, UserPlus } from 'lucide-react';
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { useEffect, useState } from 'react';
 
 interface StatCardsProps {
   totalFollowers: number;
@@ -13,68 +7,51 @@ interface StatCardsProps {
   notFollowingBack: number;
 }
 
-interface StatItem {
-  label: string;
-  value: number;
-  icon: React.ElementType;
-  description: string;
+function easeOut(t: number) { return 1 - Math.pow(1 - t, 3); }
+
+function useCounter(target: number, duration: number, delay: number): number {
+  const [val, setVal] = useState(0);
+  useEffect(() => {
+    let raf: number;
+    let start: number | null = null;
+    const t = setTimeout(() => {
+      function tick(now: number) {
+        if (start === null) start = now;
+        const p = Math.min((now - start) / duration, 1);
+        setVal(Math.round(easeOut(p) * target));
+        if (p < 1) raf = requestAnimationFrame(tick);
+      }
+      raf = requestAnimationFrame(tick);
+    }, delay);
+    return () => { clearTimeout(t); cancelAnimationFrame(raf); };
+  }, [target, duration, delay]);
+  return val;
 }
 
-export function StatCards({
-  totalFollowers,
-  totalFollowing,
-  mutuals,
-  notFollowingBack,
-}: StatCardsProps) {
-  const stats: StatItem[] = [
-    {
-      label: 'Followers',
-      value: totalFollowers,
-      icon: Users,
-      description: 'People who follow you',
-    },
-    {
-      label: 'Following',
-      value: totalFollowing,
-      icon: UserPlus,
-      description: 'People you follow',
-    },
-    {
-      label: 'Mutual Follows',
-      value: mutuals,
-      icon: UserCheck,
-      description: 'You follow each other',
-    },
-    {
-      label: 'Not Following Back',
-      value: notFollowingBack,
-      icon: UserMinus,
-      description: 'You follow, they don\'t',
-    },
-  ];
+interface CardProps { label: string; target: number; sub: string; accent?: string; delay: number; }
 
+function StatCard({ label, target, sub, accent, delay }: CardProps) {
+  const count = useCounter(target, 900, delay);
   return (
-    <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-      {stats.map((stat) => (
-        <Card key={stat.label}>
-          <CardHeader>
-            <div className="flex items-center gap-2">
-              <stat.icon className="size-4 text-muted-foreground" />
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                {stat.label}
-              </CardTitle>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <p className="text-3xl font-bold text-foreground">
-              {stat.value.toLocaleString()}
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {stat.description}
-            </p>
-          </CardContent>
-        </Card>
-      ))}
+    <div style={{ flex: 1, minWidth: 0, padding: '16px 18px', background: 'var(--bg-raised)', border: '1px solid var(--border)', borderRadius: 14 }}>
+      <div style={{ fontSize: 11, color: 'var(--text-faint)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.08em', marginBottom: 8 }}>
+        {label}
+      </div>
+      <div style={{ fontFamily: 'var(--font-mono)', fontSize: 'clamp(22px,3vw,30px)', fontWeight: 700, color: accent ?? 'var(--text-primary)', lineHeight: 1 }}>
+        {count.toLocaleString()}
+      </div>
+      <div style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: 5 }}>{sub}</div>
+    </div>
+  );
+}
+
+export function StatCards({ totalFollowers, totalFollowing, mutuals, notFollowingBack }: StatCardsProps) {
+  return (
+    <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+      <StatCard label="Followers"          target={totalFollowers}  sub="people following you"  delay={0}   />
+      <StatCard label="Following"          target={totalFollowing}  sub="accounts you follow"   delay={80}  />
+      <StatCard label="Mutuals"            target={mutuals}          sub="follow each other"     accent="var(--accent-violet)" delay={160} />
+      <StatCard label="Not Following Back" target={notFollowingBack} sub="you follow, they don't" accent="var(--accent-rose)"   delay={240} />
     </div>
   );
 }
